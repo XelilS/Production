@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GitLab Issue Tracker</title>
+</head>
+<body>
+  <h1>Issues in GitLab</h1>
+  <ul id="issue-list"></ul>
+
+  <script src="/socket.io/socket.io.js"></script>
+
+  <script>
+    async function fetchIssues() {
+      const res = await fetch('/issues');
+      const issues = await res.json();
+
+      const list = document.getElementById('issue-list');
+      list.innerHTML = '';
+
+      if (issues.length === 0) {
+        list.innerHTML = '<li>No issues found</li>';
+        return;
+      }
+
+      for (const issue of issues) {
+        const item = document.createElement('li');
+        item.textContent = `#${issue.iid} — ${issue.title}`;
+        list.appendChild(item);
+      }
+    }
+
+    fetchIssues(); 
+
+    const socket = io();
+
+    socket.on('hello', (msg) => {
+      console.log('✅ WebSocket message from server:', msg);
+    });
+
+    socket.on('issue_update', (data) => {
+    const issue = data.object_attributes;
+    const list = document.getElementById('issue-list');
+
+    const li = document.createElement('li');
+    li.textContent = `#${issue.iid} — ${issue.title}`;
+    console.log('🔄 New issue received via WebSocket:', issue);
+    list.insertBefore(li, list.firstChild); 
+    });
+
+  </script>
+</body>
+</html>
